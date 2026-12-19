@@ -1,7 +1,7 @@
 # PROOFLY
 
 Every decision should have proof.
-
+🚀 [Explore the live PROOFLY demo](https://proofly-one-orcin.vercel.app/workspace/demo)
 PROOFLY evaluates fictional campus placement eligibility cases using policy and student records. It returns a decision and the IDs of the records supporting it.
 
 ## Run locally
