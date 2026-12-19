@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import DocumentEditor from "./DocumentEditor";
 import PdfImport from "./PdfImport";
 import EvidenceReport from "./EvidenceReport";
@@ -137,24 +136,6 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
 
   return (
     <main className="min-h-screen bg-[#f7f8fc] text-slate-900">
-      <nav className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-              P
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold tracking-tight">PROOFLY</h1>
-              <p className="text-xs text-slate-500">Evidence-based decisions</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4 text-sm font-semibold">
-            <Link href="/" className="text-slate-600 hover:text-indigo-700">Home</Link>
-            <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs text-indigo-700">Workspace</span>
-          </div>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-7xl px-6 py-12">
         <section className="mb-10 grid items-center gap-8 md:grid-cols-[1fr_340px]">
           <div>

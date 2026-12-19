@@ -130,3 +130,10 @@ This log will be updated throughout development to accurately document AI assist
 - Added the team credit and a compact homepage navigation menu.
 - Extended deterministic checks for attendance, common branches and active offers, with regression tests.
 - AI assistance: ChatGPT (Codex).
+
+## 2026-12-19 — Page navigation and performance
+
+- Moved the workflow, API guide and About content to dedicated pages with a shared navigation header.
+- Made the workspace and demo static routes and added prefetching for the navigation pages. Existing demo links redirect to the new demo route.
+- Updated the visual styling and added copy controls to API examples.
+- AI assistance: ChatGPT (Codex).

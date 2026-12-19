@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ~~~
 
-Open http://localhost:3000 for the homepage. Start an evaluation at /workspace using record cards, JSON or PDF import. The optional /workspace?demo=1 link loads the example.
+Open http://localhost:3000 for the homepage. The workflow, API guide and About pages have their own routes at /how-it-works, /api-guide and /about. Start an evaluation at /workspace using record cards, JSON or PDF import. The optional /workspace/demo link loads the example.
 
 ## Review workspace
 

@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async redirects() {
+    return [{
+      source: "/workspace",
+      has: [{ type: "query", key: "demo", value: "1" }],
+      destination: "/workspace/demo",
+      permanent: false,
+    }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
