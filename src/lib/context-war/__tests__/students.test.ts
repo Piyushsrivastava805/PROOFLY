@@ -22,7 +22,7 @@ describe("Student records and varied cases", () => {
       { id: "C", text: "Official transcript, Rohan: CGPA 5.0." }])).toEqual({ decision: "eligible", evidence: ["P1", "A", "B"] });
   });
   it("does not use another student's record to fill a gap", () => {
-    expect(evaluate([policy, { id: "A", text: "Rohan CGPA is 8.0." }, { id: "B", text: "Neha has no active backlogs." }])).toEqual({ decision: "insufficient_info", evidence: ["P1", "B"] });
+    expect(evaluate([policy, { id: "A", text: "Rohan CGPA is 8.0." }, { id: "B", text: "Neha has no active backlogs." }])).toEqual({ decision: "insufficient_info", evidence: ["P1"] });
   });
   it("handles a packet of thirty records", () => {
     const noise = Array.from({ length: 27 }, (_, i) => ({ id: "N" + i, text: "Official transcript, Rohan: CGPA 5.0." }));

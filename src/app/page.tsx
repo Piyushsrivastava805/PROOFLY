@@ -17,6 +17,7 @@ export default function HomePage() {
           </Link>
           <div className="flex flex-wrap items-center gap-4 text-sm font-semibold sm:gap-7">
             <a href="#how-it-works" className="text-slate-600 hover:text-indigo-700">How it works</a>
+            <a href="#api" className="text-slate-600 hover:text-indigo-700">API guide</a>
             <a href="#about" className="text-slate-600 hover:text-indigo-700">About us</a>
             <Link href="/workspace" className="rounded-xl bg-indigo-600 px-4 py-2.5 text-white hover:bg-indigo-700">Open workspace</Link>
           </div>
@@ -85,6 +86,24 @@ export default function HomePage() {
             PROOFLY is a campus eligibility project built for the Klymb Vibe Code Hackathon. It helps reviewers compare placement policies with supplied records and inspect the evidence used for a decision.
           </p>
           <Link href="/workspace" className="mt-5 inline-block font-bold text-indigo-700 hover:underline">Go to the workspace →</Link>
+        </div>
+      </section>
+      <section id="api" className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+        <div className="grid gap-7 lg:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Developer guide</p>
+            <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Evaluate through the API</h2>
+            <p className="mt-4 max-w-xl leading-7 text-slate-600">
+              Send a case ID, question and records to the public endpoint. The response contains the decision and up to five IDs from your records.
+            </p>
+            <div className="mt-5 inline-flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 font-mono text-sm font-bold text-indigo-800">
+              <span className="rounded bg-indigo-600 px-2 py-1 text-xs text-white">POST</span> /api/context-war
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-2xl bg-slate-950 text-slate-100 shadow-lg">
+            <div className="border-b border-slate-700 px-5 py-3 text-xs font-bold uppercase tracking-widest text-indigo-300">Example response</div>
+            <pre className="overflow-x-auto p-5 text-sm leading-7"><code>{'{\n  "case_id": "CW-001",\n  "decision": "eligible",\n  "evidence": ["D1", "D3", "D5"]\n}'}</code></pre>
+          </div>
         </div>
       </section>
       <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 px-5 py-7 text-sm text-slate-500 sm:px-8">

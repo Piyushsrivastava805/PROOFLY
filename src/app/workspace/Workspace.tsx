@@ -66,9 +66,21 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
   } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+
+  async function copyResult() {
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(result, null, 2));
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Copy unavailable");
+    }
+  }
 
   async function analyze() {
     setError("");
+    setCopyStatus("");
     setResult(null);
 
     let parsedDocuments;
@@ -274,7 +286,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
               )}
 
               {result && (
-                <div className="mt-7">
+                <div className="mt-7" aria-live="polite">
                   <div className={`rounded-xl border p-5 ${decisionStyles[result.decision] || ""}`}>
                     <p className="text-xs font-bold uppercase tracking-widest">
                       Final decision
@@ -284,7 +296,14 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
                     </h4>
                   </div>
 
-                  <p className="mt-3 break-all text-xs text-slate-500">Case {result.case_id}</p>
+                  <p className="mt-4 text-sm leading-6 text-slate-600">
+                    {result.decision === "eligible" ? "The cited records satisfy the evaluated policy requirements." : result.decision === "ineligible" ? "A cited record proves a disqualifying condition." : "The available records do not resolve every required condition."}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <p className="break-all text-xs text-slate-500">Case {result.case_id}</p>
+                    <button type="button" onClick={copyResult} className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100">Copy JSON</button>
+                    {copyStatus && <span className="text-xs text-slate-600">{copyStatus}</span>}
+                  </div>
                   <div className="mt-7">
                     <h4 className="font-bold">Selected evidence <span className="text-sm font-medium text-slate-500">({result.evidence.length})</span></h4>
                     <p className="mt-1 text-sm text-slate-500">

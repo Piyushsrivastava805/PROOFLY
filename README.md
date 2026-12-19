@@ -37,7 +37,7 @@ Response
 { "case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"] }
 ~~~
 
-Decisions are eligible, ineligible or insufficient_info. Evidence contains up to five supplied document IDs. The engine currently uses deterministic text patterns for CGPA and active backlogs, so other wording or criteria may need additional support.
+Decisions are eligible, ineligible or insufficient_info. Evidence contains one to five distinct supplied document IDs. The engine currently uses deterministic text patterns for CGPA and active backlogs, so other wording or criteria may need additional support.
 
 ## Verification
 
@@ -52,10 +52,15 @@ npm run build
 
 Import the repository into Vercel as a Next.js project. Submit the public repository and live URL on the hackathon entry page. Production URL: https://proofly-one-orcin.vercel.app
 
-Deployed commit: f8181f1
+Last verified deployed commit: 8e9eb52. After deploying the latest changes, record the new commit in the hackathon entry notes.
 
 Keep that deployment available through judging.
 
 ## Project notes
 
 Built for Klymb Vibe Code Hackathon, Problem 1, Context War. AI assistance and verification are recorded in PROMPTS.md. Use fictional data in examples and demos. Disclose any prebuilt work in the submission notes.
+
+
+## Prebuilt components
+
+The project started from the create-next-app scaffold and uses Next.js, React, Tailwind CSS and Vitest. The decision engine, API and interface are in this repository.

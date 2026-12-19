@@ -110,3 +110,15 @@ This log will be updated throughout development to accurately document AI assist
 - Verified the homepage, blank workspace, demo link and cutoff scenario in the local browser.
 - ESLint, TypeScript, all 19 tests and the production build passed.
 - AI assistance: ChatGPT (Codex). The new changes are local until committed and deployed.
+
+
+## 2026-12-19 — Final Requirements Review
+
+- Rechecked the official Context War example, response fields, evidence rules and submission checklist.
+- Sent the fictional official example to the live API on the deployed version. It returned CW-001, eligible and D1/D3/D5 without sign-in.
+- Corrected evidence selection for missing and conflicting records. Added handling for shared records, drive policies and correction references.
+- Added API input validation and eight regression tests for evidence selection and the response contract.
+- Added an API guide and clearer decision summaries with a JSON copy control.
+- Verified 27 tests, ESLint, TypeScript and the production build. Previewed the missing-record report and JSON copy control locally.
+- The latest changes still need a commit, deployment and live verification.
+- AI assistance: ChatGPT (Codex).

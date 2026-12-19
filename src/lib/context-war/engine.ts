@@ -20,6 +20,7 @@ type Fact = {
 };
 
 function getText(doc: RawDocument): string {
+  if (typeof doc.text === "string") return doc.text;
   return Object.entries(doc)
     .filter(([key]) => key !== "id")
     .map(([, value]) =>
@@ -33,11 +34,13 @@ function getText(doc: RawDocument): string {
 }
 
 function isDraft(text: string): boolean {
-  return /\b(draft|proposed|not final)\b/i.test(text);
+  return /\b(not final|draft|proposed)\b/i.test(text) && !/\bfinal\b/i.test(text.replace(/\bnot final\b/gi, ""));
 }
 
 function isPolicy(text: string): boolean {
-  return /\b(policy|eligibility|criteria|required|requirement)\b/i.test(text);
+  return /\b(policy|policies|criteria|requirements?)\b/i.test(text) ||
+    /\b(?:minimum|min|required|requires?|must have)\s+(?:a\s+)?(?:cgpa|active backlogs?)\b/i.test(text) ||
+    /\bcgpa\s*(?:of at least|at least|must be|>=|≥)/i.test(text);
 }
 
 function extractRules(doc: RawDocument): Rule[] {
@@ -45,7 +48,7 @@ function extractRules(doc: RawDocument): Rule[] {
   const rules: Rule[] = [];
 
   const cgpaPatterns = [
-    /\b(?:minimum|required|min)\s+cgpa\s*(?:of|is|:|=)?\s*(\d+(?:\.\d+)?)/i,
+    /\b(?:minimum|required|min|requires?)\s+(?:a\s+)?cgpa\s*(?:of at least|at least|of|is|:|=|>=|≥)?\s*(\d+(?:\.\d+)?)/i,
     /\bcgpa\b[^.!?]{0,60}?(?:\b(?:at least|minimum(?: of)?|above)\b|>=|≥)\s*(\d+(?:\.\d+)?)/i,
     /\b(?:at least|minimum(?: of)?)\s*(\d+(?:\.\d+)?)\s*(?:cgpa|cumulative grade)/i,
   ];
@@ -135,8 +138,8 @@ function getSupersededIds(documents: RawDocument[]): Set<string> {
     }
 
     const patterns = [
-      /\b(?:replaces|corrects|supersedes)\s+(D\d+)\b/gi,
-      /\b(?:correction|corrected version)\s+of\s+(D\d+)\b/gi,
+      /\b(?:replaces|corrects|supersedes)\s+([A-Za-z0-9_-]+)\b/gi,
+      /\b(?:correction|corrected version)\s+of\s+([A-Za-z0-9_-]+)\b/gi,
     ];
 
     for (const pattern of patterns) {
@@ -151,7 +154,9 @@ function getSupersededIds(documents: RawDocument[]): Set<string> {
 
 
 function isUnofficialMessage(text: string): boolean {
-  return /\b(message from|senior says|senior:|rumou?r|unverified|unofficial|whatsapp|hearsay|claimed|claims)\b/i.test(text);
+  if (/\b(?:senior|friend|student)\s*(?:says|claims|message|:)|\bmessage from (?:a |the )?(?:senior|friend|student)\b/i.test(text)) return true;
+  if (/\b(?:official|exam cell|registrar|placement office)\b/i.test(text)) return false;
+  return /\b(message from|rumou?r|unverified|unofficial|whatsapp|hearsay|claimed|claims)\b/i.test(text);
 }
 
 function isPendingRecord(text: string): boolean {
@@ -175,58 +180,74 @@ function sameSubjectOrUnspecified(text: string, subject: string | undefined): bo
 }
 
 export function evaluateCase(request: EvaluationRequest): EvaluationResult {
-  const documents = request.documents.filter(
-    (doc) => typeof doc.id === "string" && doc.id.length > 0
-  );
+  const documents = request.documents.filter((doc) => typeof doc.id === "string" && doc.id.length > 0);
   const subject = questionSubject(request.question);
   const relevant = documents.filter((doc) => sameSubjectOrUnspecified(getText(doc), subject));
-  const superseded = getSupersededIds(
-    relevant.filter((doc) => !isUnofficialMessage(getText(doc)))
-  );
-  const active = relevant.filter(
-    (doc) => !superseded.has(doc.id) && !isUnofficialMessage(getText(doc))
-  );
+  const superseded = getSupersededIds(relevant.filter((doc) => !isUnofficialMessage(getText(doc))));
+  const active = relevant.filter((doc) => !superseded.has(doc.id) && !isUnofficialMessage(getText(doc)));
   const candidates = active.filter((doc) => isPolicy(getText(doc)) && !isDraft(getText(doc)));
   const finals = candidates.filter((doc) => /\bfinal\b/i.test(getText(doc)));
-  const policies = finals.length ? finals : candidates;
+  const preferred = finals.length ? finals : candidates;
+  const drive = request.question.match(/\b([A-Z][A-Za-z0-9-]*)\s+drive\b/)?.[1];
+  const matchingDrive = drive ? preferred.filter((doc) => getText(doc).toLowerCase().includes(drive.toLowerCase() + " drive")) : [];
+  const policies = matchingDrive.length ? matchingDrive : preferred;
   const rules = policies.flatMap(extractRules);
 
   if (!rules.length) {
-    const evidence = policies.length ? policies.map((doc) => doc.id) : (active[0] ?? documents[0]) ? [(active[0] ?? documents[0]).id] : [];
-    return { decision: "insufficient_info", evidence: [...new Set(evidence)].slice(0, 5) };
+    const source = policies[0] ?? active[0] ?? documents[0];
+    return { decision: "insufficient_info", evidence: source ? [source.id] : [] };
   }
 
   const records = active.filter((doc) => !isPolicy(getText(doc)));
   const facts = records.filter((doc) => !isPendingRecord(getText(doc))).flatMap(extractFacts);
-  const evidence = new Set<string>();
-  let uncertain = false;
+  const attributes: Attribute[] = ["cgpa", "backlogs"];
+  const checks = attributes.flatMap((attribute) => {
+    const applicable = rules.filter((rule) => rule.attribute === attribute);
+    if (!applicable.length) return [];
+    const values = new Set(applicable.map((rule) => rule.value));
+    const matching = facts.filter((fact) => fact.attribute === attribute);
+    return [{ attribute, rules: applicable, policyConflict: values.size > 1, facts: matching }];
+  });
 
-  for (const rule of rules) {
-    const matching = facts.filter((fact) => fact.attribute === rule.attribute);
-    const values = new Set(matching.map((fact) => fact.value));
-    if (values.size === 1) {
-      const fact = matching[0];
-      const passed = rule.operator === ">=" ? fact.value >= rule.value : fact.value === rule.value;
-      if (!passed) {
-        return { decision: "ineligible", evidence: [...new Set([rule.sourceId, fact.sourceId])] };
-      }
-      evidence.add(rule.sourceId);
-      evidence.add(fact.sourceId);
-    } else {
-      uncertain = true;
-      evidence.add(rule.sourceId);
-      if (values.size > 1) {
-        matching.forEach((fact) => evidence.add(fact.sourceId));
-      } else {
-        const attribute = rule.attribute === "cgpa" ? /\b(cgpa|transcript|grade)\b/i : /\b(backlogs?|arrears)\b/i;
-        records.filter((doc) => isPendingRecord(getText(doc)) && attribute.test(getText(doc)))
-          .forEach((doc) => evidence.add(doc.id));
-      }
+  // A single proven disqualifier settles the case even if another requirement is unresolved.
+  for (const check of checks) {
+    if (check.policyConflict || new Set(check.facts.map((fact) => fact.value)).size !== 1) continue;
+    const rule = check.rules[0];
+    const fact = check.facts[0];
+    if (rule.operator === ">=" ? fact.value < rule.value : fact.value !== rule.value) {
+      return { decision: "ineligible", evidence: [rule.sourceId, fact.sourceId] };
     }
   }
 
-  return {
-    decision: uncertain ? "insufficient_info" : "eligible",
-    evidence: [...evidence].slice(0, 5),
-  };
+  const unresolved = checks.filter((check) => check.policyConflict || new Set(check.facts.map((fact) => fact.value)).size !== 1);
+  if (unresolved.length) {
+    const evidence = new Set<string>();
+    for (const check of unresolved) {
+      if (check.policyConflict) {
+        const distinctRules = [...new Map(check.rules.map((rule) => [rule.value, rule])).values()];
+        distinctRules.forEach((rule) => evidence.add(rule.sourceId));
+        continue;
+      }
+      evidence.add(check.rules[0].sourceId);
+      const distinctFacts = [...new Map(check.facts.map((fact) => [fact.value, fact])).values()];
+      if (distinctFacts.length > 1) {
+        distinctFacts.slice(0, 2).forEach((fact) => evidence.add(fact.sourceId));
+      } else {
+        const attribute = check.attribute === "cgpa" ? /\b(cgpa|transcript|grade)\b/i : /\b(backlogs?|arrears)\b/i;
+        const pending = records.find((doc) => isPendingRecord(getText(doc)) && attribute.test(getText(doc)));
+        if (pending) evidence.add(pending.id);
+      }
+    }
+    return { decision: "insufficient_info", evidence: [...evidence].slice(0, 5) };
+  }
+
+  // Prefer a shared policy or record when it proves more than one requirement.
+  const policyIds = checks.map((check) => new Set(check.rules.map((rule) => rule.sourceId)));
+  const factIds = checks.map((check) => new Set(check.facts.map((fact) => fact.sourceId)));
+  function smallestCover(groups: Set<string>[]): string[] {
+    if (!groups.length) return [];
+    const shared = [...groups[0]].find((id) => groups.every((group) => group.has(id)));
+    return shared ? [shared] : [...new Set(groups.map((group) => [...group][0]))];
+  }
+  return { decision: "eligible", evidence: [...new Set([...smallestCover(policyIds), ...smallestCover(factIds)])] };
 }
