@@ -11,7 +11,16 @@ npm ci
 npm run dev
 ~~~
 
-Open http://localhost:3000 for the homepage. Start an evaluation at /workspace, add records using cards or JSON, and analyze the evidence. The optional /workspace?demo=1 link loads the example.
+Open http://localhost:3000 for the homepage. Start an evaluation at /workspace using record cards, JSON or PDF import. The optional /workspace?demo=1 link loads the example.
+
+## Review workspace
+
+- Import selectable-text PDFs up to 20 MB and 100 pages. Each page becomes a record with its filename and page number. Review extracted text and split pages with multiple records using Add from page. Scans require OCR before import.
+- Inspect the selected source quotes and interpreted rules. Missing or conflicting evidence prompts a reviewer check. Verify the interpretation against the original document.
+- Download individual or batch reports as CSV or PDF. PDF exports are rendered as page images to preserve the displayed characters. CSV retains the text for editing.
+- Enter up to 25 student questions in Batch review to evaluate them against the same records. Review each outcome or export the batch.
+
+PDF extraction runs in the browser. Text is sent to the evaluation API when you run an analysis. Use fictional data for public demonstrations.
 
 ## API
 
@@ -37,7 +46,7 @@ Response
 { "case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"] }
 ~~~
 
-Decisions are eligible, ineligible or insufficient_info. Evidence contains one to five distinct supplied document IDs. The engine currently uses deterministic text patterns for CGPA and active backlogs, so other wording or criteria may need additional support.
+Decisions are eligible, ineligible or insufficient_info. Evidence contains one to five distinct supplied document IDs. The engine uses deterministic text patterns for CGPA, active backlogs, attendance, common branches and active offers. Unrecognized wording or criteria may require manual review and additional support.
 
 ## Verification
 
@@ -52,7 +61,7 @@ npm run build
 
 Import the repository into Vercel as a Next.js project. Submit the public repository and live URL on the hackathon entry page. Production URL: https://proofly-one-orcin.vercel.app
 
-Last verified deployed commit: 8e9eb52. After deploying the latest changes, record the new commit in the hackathon entry notes.
+Last verified deployed commit before the review workspace update: b1f2570. After deploying the latest changes, record the new commit in the hackathon entry notes.
 
 Keep that deployment available through judging.
 
@@ -63,4 +72,8 @@ Built for Klymb Vibe Code Hackathon, Problem 1, Context War. AI assistance and v
 
 ## Prebuilt components
 
-The project started from the create-next-app scaffold and uses Next.js, React, Tailwind CSS and Vitest. The decision engine, API and interface are in this repository.
+The project started from the create-next-app scaffold and uses Next.js, React, Tailwind CSS, Vitest, PDF.js, jsPDF and Geist. The decision engine, API and interface are in this repository.
+
+## Team
+
+Piyush Srivastava and Vaibhavi Shukla

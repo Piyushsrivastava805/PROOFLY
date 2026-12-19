@@ -122,3 +122,11 @@ This log will be updated throughout development to accurately document AI assist
 - Verified 27 tests, ESLint, TypeScript and the production build. Previewed the missing-record report and JSON copy control locally.
 - The latest changes still need a commit, deployment and live verification.
 - AI assistance: ChatGPT (Codex).
+
+## 2026-12-19 — Review workspace expansion
+
+- Added browser-based PDF text extraction with source filenames and page numbers. Scanned documents need OCR before import.
+- Added source quotes, interpreted rules, reviewer guidance, CSV and PDF report downloads, and batch evaluation against shared records.
+- Added the team credit and a compact homepage navigation menu.
+- Extended deterministic checks for attendance, common branches and active offers, with regression tests.
+- AI assistance: ChatGPT (Codex).

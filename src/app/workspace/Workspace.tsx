@@ -3,6 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import DocumentEditor from "./DocumentEditor";
+import PdfImport from "./PdfImport";
+import EvidenceReport from "./EvidenceReport";
+import BatchReview from "./BatchReview";
+import type { WorkspaceDocument, WorkspaceResult } from "../../lib/workspace/types";
 
 const demoDocuments = [
   { id: "D1", text: "Final policy: minimum CGPA 7.0 and zero active backlogs." },
@@ -54,16 +58,13 @@ const scenarios = [
 
 export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
   const [scenario, setScenario] = useState(initialDemo ? 0 : -1);
-  const [submittedDocuments, setSubmittedDocuments] = useState<{ id: string; text?: string }[]>([]);
+  const [submittedDocuments, setSubmittedDocuments] = useState<WorkspaceDocument[]>([]);
+  const [submittedQuestion, setSubmittedQuestion] = useState("");
   const [question, setQuestion] = useState(initialDemo ? scenarios[0].question : "");
   const [documents, setDocuments] = useState(
     JSON.stringify(initialDemo ? demoDocuments : [{ id: "D1", text: "" }], null, 2)
   );
-  const [result, setResult] = useState<{
-    case_id: string;
-    decision: string;
-    evidence: string[];
-  } | null>(null);
+  const [result, setResult] = useState<WorkspaceResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
@@ -119,6 +120,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
       }
 
       setSubmittedDocuments(parsedDocuments);
+      setSubmittedQuestion(question);
       setResult(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -236,6 +238,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
               </select>
             </div>
 
+            <PdfImport value={documents} disabled={loading} onChange={(value) => { setDocuments(value); setResult(null); setScenario(-1); }} />
             <DocumentEditor value={documents} disabled={loading} onChange={(value) => { setDocuments(value); setResult(null); setScenario(-1); }} />
 
             <p className="mt-2 text-xs text-slate-400">
@@ -258,6 +261,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
           </section>
 
           <section className="flex flex-col gap-6">
+            <BatchReview key={documents} documents={documents} />
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
               <h3 className="text-lg font-bold">Decision report</h3>
               <p className="mt-1 text-sm text-slate-500">
@@ -289,7 +293,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
                 <div className="mt-7" aria-live="polite">
                   <div className={`rounded-xl border p-5 ${decisionStyles[result.decision] || ""}`}>
                     <p className="text-xs font-bold uppercase tracking-widest">
-                      Final decision
+                      {result.decision === "insufficient_info" ? "Review required" : "Decision"}
                     </p>
                     <h4 className="mt-2 break-words text-2xl font-extrabold uppercase">
                       {result.decision.replaceAll("_", " ")}
@@ -304,31 +308,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
                     <button type="button" onClick={copyResult} className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100">Copy JSON</button>
                     {copyStatus && <span className="text-xs text-slate-600">{copyStatus}</span>}
                   </div>
-                  <div className="mt-7">
-                    <h4 className="font-bold">Selected evidence <span className="text-sm font-medium text-slate-500">({result.evidence.length})</span></h4>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Documents supporting this decision.
-                    </p>
-
-                    <div className="mt-4 space-y-3">
-                      {result.evidence.map((id) => (
-                        <div
-                          key={id}
-                          className="flex items-center gap-3 rounded-xl border border-slate-200 p-4"
-                        >
-                          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-xs font-bold text-indigo-600">
-                            ✓
-                          </span>
-                          <div>
-                            <p className="font-bold">{id}</p>
-                            <p className="mt-1 break-words text-sm text-slate-600">
-                              {submittedDocuments.find((doc) => doc.id === id)?.text || "Selected supporting document"}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <EvidenceReport review={{ question: submittedQuestion, result, documents: submittedDocuments }} />
                 </div>
               )}
             </div>

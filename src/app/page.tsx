@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HomeNavigation from "./HomeNavigation";
 
 const steps = [
   { number: "01", title: "Add a question", text: "Describe the placement eligibility decision you need to make." },
@@ -15,12 +16,7 @@ export default function HomePage() {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-xl font-black text-white">P</span>
             <span className="text-xl font-black tracking-tight">PROOFLY</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-4 text-sm font-semibold sm:gap-7">
-            <a href="#how-it-works" className="text-slate-600 hover:text-indigo-700">How it works</a>
-            <a href="#api" className="text-slate-600 hover:text-indigo-700">API guide</a>
-            <a href="#about" className="text-slate-600 hover:text-indigo-700">About us</a>
-            <Link href="/workspace" className="rounded-xl bg-indigo-600 px-4 py-2.5 text-white hover:bg-indigo-700">Open workspace</Link>
-          </div>
+          <HomeNavigation />
         </nav>
       </header>
 
@@ -85,6 +81,7 @@ export default function HomePage() {
           <p className="mt-4 max-w-3xl leading-7 text-slate-600">
             PROOFLY is a campus eligibility project built for the Klymb Vibe Code Hackathon. It helps reviewers compare placement policies with supplied records and inspect the evidence used for a decision.
           </p>
+          <p className="mt-4 text-sm font-bold tracking-wide text-indigo-700">BY PIYUSH SRIVASTAVA AND VAIBHAVI SHUKLA</p>
           <Link href="/workspace" className="mt-5 inline-block font-bold text-indigo-700 hover:underline">Go to the workspace →</Link>
         </div>
       </section>

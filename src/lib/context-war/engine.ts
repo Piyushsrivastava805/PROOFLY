@@ -4,18 +4,18 @@ import type {
   RawDocument,
 } from "./types";
 
-type Attribute = "cgpa" | "backlogs";
+type Attribute = "cgpa" | "backlogs" | "attendance" | "branch" | "offers";
 
 type Rule = {
   attribute: Attribute;
-  operator: ">=" | "==";
-  value: number;
+  operator: ">=" | "==" | "in";
+  value: number | string;
   sourceId: string;
 };
 
 type Fact = {
   attribute: Attribute;
-  value: number;
+  value: number | string;
   sourceId: string;
 };
 
@@ -41,6 +41,18 @@ function isPolicy(text: string): boolean {
   return /\b(policy|policies|criteria|requirements?)\b/i.test(text) ||
     /\b(?:minimum|min|required|requires?|must have)\s+(?:a\s+)?(?:cgpa|active backlogs?)\b/i.test(text) ||
     /\bcgpa\s*(?:of at least|at least|must be|>=|≥)/i.test(text);
+}
+
+const branches: [RegExp, string][] = [
+  [/\b(?:CSE|[Cc]omputer science(?: and engineering)?)\b/, "CSE"],
+  [/\b(?:IT|[Ii]nformation technology)\b/, "IT"],
+  [/\b(?:ECE|[Ee]lectronics and communication(?: engineering)?)\b/, "ECE"],
+  [/\b(?:EEE|[Ee]lectrical engineering)\b/, "EEE"],
+  [/\b(?:ME|[Mm]echanical engineering)\b/, "ME"],
+  [/\b(?:CE|[Cc]ivil engineering)\b/, "CE"],
+];
+function branchNames(text: string): string[] {
+  return branches.filter(([pattern]) => { pattern.lastIndex = 0; return pattern.test(text); }).map(([, name]) => name).sort();
 }
 
 function extractRules(doc: RawDocument): Rule[] {
@@ -78,6 +90,19 @@ function extractRules(doc: RawDocument): Rule[] {
     });
   }
 
+  const attendance = text.match(/\b(?:minimum|required)\s+attendance\s*(?:of|is|:|=)?\s*(\d+(?:\.\d+)?)\s*%/i)
+    ?? text.match(/\b(?:minimum|required|at least)\s+(?:attendance\s*(?:of|is|:)?\s*)?(\d+(?:\.\d+)?)\s*%?\s*(?:attendance|$)/i)
+    ?? text.match(/\battendance\b[^.!?]{0,35}?\b(?:at least|minimum(?: of)?|>=)\s*(\d+(?:\.\d+)?)\s*%/i);
+  if (attendance && /\battendance\b/i.test(text)) {
+    rules.push({ attribute: "attendance", operator: ">=", value: Number(attendance[1]), sourceId: doc.id });
+  }
+  if (/\b(?:branches|branch|departments?|streams?)\b/i.test(text)) {
+    const names = branchNames(text);
+    if (names.length) rules.push({ attribute: "branch", operator: "in", value: names.join("|"), sourceId: doc.id });
+  }
+  if (/\b(?:no|zero)\s+(?:active|existing|prior)\s+(?:job\s+)?offers?\b/i.test(text)) {
+    rules.push({ attribute: "offers", operator: "==", value: 0, sourceId: doc.id });
+  }
   return rules;
 }
 
@@ -120,6 +145,20 @@ function extractFacts(doc: RawDocument): Fact[] {
     }
   }
 
+  const attendance = text.match(/\battendance\s*(?:is|of|:|=)?\s*(\d+(?:\.\d+)?)\s*%/i)
+    ?? text.match(/\b(\d+(?:\.\d+)?)\s*%\s+attendance\b/i);
+  if (attendance) facts.push({ attribute: "attendance", value: Number(attendance[1]), sourceId: doc.id });
+  const branch = text.match(/\b(?:branch|department|stream)\s*(?:is|of|:|=)?\s*([^.!?,;\n]+)/i);
+  if (branch) {
+    const names = branchNames(branch[1]);
+    if (names.length === 1) facts.push({ attribute: "branch", value: names[0], sourceId: doc.id });
+  }
+  if (/\b(?:no|zero)\s+(?:active|existing|prior)\s+(?:job\s+)?offers?\b/i.test(text)) {
+    facts.push({ attribute: "offers", value: 0, sourceId: doc.id });
+  } else {
+    const offers = text.match(/\b(\d+)\s+(?:active|existing|prior)\s+(?:job\s+)?offers?\b/i);
+    if (offers) facts.push({ attribute: "offers", value: Number(offers[1]), sourceId: doc.id });
+  }
   return facts;
 }
 
@@ -168,7 +207,7 @@ function questionSubject(question: string): string | undefined {
 }
 
 function recordSubject(text: string): string | undefined {
-  const direct = text.match(/\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)\s+(?:CGPA|has|have)\b/);
+  const direct = text.match(/\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?:\s+|'s\s+)(?:CGPA|has|have|attendance|branch|department|stream)\b/);
   const labeled = text.match(/[:,]\s*([A-Z][a-z]+(?: [A-Z][a-z]+)?)\s*:/);
   return (direct?.[1] ?? labeled?.[1])?.toLowerCase();
 }
@@ -200,7 +239,7 @@ export function evaluateCase(request: EvaluationRequest): EvaluationResult {
 
   const records = active.filter((doc) => !isPolicy(getText(doc)));
   const facts = records.filter((doc) => !isPendingRecord(getText(doc))).flatMap(extractFacts);
-  const attributes: Attribute[] = ["cgpa", "backlogs"];
+  const attributes: Attribute[] = ["cgpa", "backlogs", "attendance", "branch", "offers"];
   const checks = attributes.flatMap((attribute) => {
     const applicable = rules.filter((rule) => rule.attribute === attribute);
     if (!applicable.length) return [];
@@ -214,7 +253,8 @@ export function evaluateCase(request: EvaluationRequest): EvaluationResult {
     if (check.policyConflict || new Set(check.facts.map((fact) => fact.value)).size !== 1) continue;
     const rule = check.rules[0];
     const fact = check.facts[0];
-    if (rule.operator === ">=" ? fact.value < rule.value : fact.value !== rule.value) {
+    const fails = rule.operator === ">=" ? typeof fact.value !== "number" || typeof rule.value !== "number" || fact.value < rule.value : rule.operator === "in" ? !String(rule.value).split("|").includes(String(fact.value)) : fact.value !== rule.value;
+    if (fails) {
       return { decision: "ineligible", evidence: [rule.sourceId, fact.sourceId] };
     }
   }
@@ -233,7 +273,13 @@ export function evaluateCase(request: EvaluationRequest): EvaluationResult {
       if (distinctFacts.length > 1) {
         distinctFacts.slice(0, 2).forEach((fact) => evidence.add(fact.sourceId));
       } else {
-        const attribute = check.attribute === "cgpa" ? /\b(cgpa|transcript|grade)\b/i : /\b(backlogs?|arrears)\b/i;
+        const attribute = {
+          cgpa: /\b(cgpa|transcript|grade)\b/i,
+          backlogs: /\b(backlogs?|arrears)\b/i,
+          attendance: /\battendance\b/i,
+          branch: /\b(branch|department|stream)\b/i,
+          offers: /\boffers?\b/i,
+        }[check.attribute];
         const pending = records.find((doc) => isPendingRecord(getText(doc)) && attribute.test(getText(doc)));
         if (pending) evidence.add(pending.id);
       }
@@ -245,9 +291,70 @@ export function evaluateCase(request: EvaluationRequest): EvaluationResult {
   const policyIds = checks.map((check) => new Set(check.rules.map((rule) => rule.sourceId)));
   const factIds = checks.map((check) => new Set(check.facts.map((fact) => fact.sourceId)));
   function smallestCover(groups: Set<string>[]): string[] {
-    if (!groups.length) return [];
-    const shared = [...groups[0]].find((id) => groups.every((group) => group.has(id)));
-    return shared ? [shared] : [...new Set(groups.map((group) => [...group][0]))];
+    const full = (1 << groups.length) - 1;
+    const best = new Map<number, string[]>([[0, []]]);
+    const ids = [...new Set(groups.flatMap((group) => [...group]))];
+    for (const id of ids) {
+      const mask = groups.reduce((bits, group, index) => group.has(id) ? bits | (1 << index) : bits, 0);
+      for (const [covered, chosen] of [...best]) {
+        const next = covered | mask;
+        const previous = best.get(next);
+        if (!previous || chosen.length + 1 < previous.length) best.set(next, [...chosen, id]);
+      }
+    }
+    return best.get(full) ?? [];
   }
-  return { decision: "eligible", evidence: [...new Set([...smallestCover(policyIds), ...smallestCover(factIds)])] };
+  return { decision: "eligible", evidence: [...new Set([...smallestCover(policyIds), ...smallestCover(factIds)])].slice(0, 5) };
+}
+
+
+function supportingQuote(doc: RawDocument): string {
+  const text = getText(doc);
+  const policy = isPolicy(text);
+  const sentences = text.split(/(?<=[.!?])(?=\s+[A-Z])/g);
+  let offset = 0;
+  let start = -1;
+  let end = -1;
+  for (const sentence of sentences) {
+    const at = text.indexOf(sentence, offset);
+    const matches = policy ? extractRules({ id: doc.id, text: sentence }).length : extractFacts({ id: doc.id, text: sentence }).length;
+    if (matches || isPendingRecord(sentence)) {
+      if (start < 0) start = at;
+      end = at + sentence.length;
+    }
+    offset = at + sentence.length;
+  }
+  return start >= 0 ? text.slice(start, end).trim() : text;
+}
+
+// Explain only the records selected by the evaluator. Quotes remain verbatim.
+export function describeRecord(doc: RawDocument, selected: RawDocument[]): { quote: string; rule: string } {
+  const text = getText(doc);
+  const format = (attribute: Attribute, value: number | string) => {
+    if (attribute === "cgpa") return "CGPA ≥ " + value;
+    if (attribute === "attendance") return "Attendance ≥ " + value + "%";
+    if (attribute === "branch") return "Branch in " + String(value).replaceAll("|", " / ");
+    return (attribute === "backlogs" ? "Active backlogs = " : "Active offers = ") + value;
+  };
+  if (isPolicy(text)) {
+    const rules = extractRules(doc);
+    return { quote: supportingQuote(doc), rule: rules.map((r) => format(r.attribute, r.value)).join(" · ") || "Policy requirement" };
+  }
+  const facts = extractFacts(doc);
+  const rules = selected.filter((item) => isPolicy(getText(item))).flatMap(extractRules);
+  const explanations = facts.map((fact) => {
+    const name = { cgpa: "CGPA", backlogs: "Active backlogs", attendance: "Attendance", branch: "Branch", offers: "Active offers" }[fact.attribute];
+    const rule = rules.find((item) => item.attribute === fact.attribute);
+    return name + " = " + fact.value + (rule ? " · Policy " + rule.sourceId + " requires " + format(rule.attribute, rule.value) : "");
+  });
+  return { quote: supportingQuote(doc), rule: explanations.join(" · ") || (isPendingRecord(text) ? "Required evidence is pending" : "Supporting record") };
+}
+
+export function describeReview(docs: RawDocument[]): string {
+  const facts = docs.filter((doc) => !isPolicy(getText(doc))).flatMap(extractFacts);
+  const conflict = (["cgpa", "backlogs", "attendance", "branch", "offers"] as const).some((attribute) =>
+    new Set(facts.filter((fact) => fact.attribute === attribute).map((fact) => fact.value)).size > 1);
+  return conflict
+    ? "Records disagree. Ask the placement office to confirm the authoritative record."
+    : "A required policy or student record is missing, pending, or unresolved. Ask a reviewer to confirm it.";
 }

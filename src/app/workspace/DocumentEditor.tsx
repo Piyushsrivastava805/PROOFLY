@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Document = { id: string; text: string };
+type Document = { id: string; text: string; sourceName?: string; page?: number };
 
 export default function DocumentEditor({
   value,
@@ -74,9 +74,11 @@ export default function DocumentEditor({
                     onChange={(event) => update((rows ?? []).map((item, i) => i === index ? { ...item, id: event.target.value } : item))}
                     className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-slate-900" />
                 </label>
+                <button type="button" disabled={disabled} onClick={() => { const current = rows ?? []; let n = 1; while (current.some((item) => item.id === "D" + n)) n++; update([...current, { ...row, id: "D" + n, text: "" }]); }} className="ml-auto text-xs font-semibold text-indigo-700 hover:underline">Add from page</button>
                 <button type="button" disabled={disabled} onClick={() => update((rows ?? []).filter((_, i) => i !== index))}
                   className="text-xs font-semibold text-red-700 hover:underline">Remove</button>
               </div>
+              {row.sourceName && <p className="mb-2 break-words text-xs text-slate-500">{row.sourceName}{row.page ? " · Page " + row.page : ""}</p>}
               <textarea value={row.text} disabled={disabled} aria-label={"Record " + (index + 1) + " text"}
                 placeholder="Enter a policy or student record..."
                 onChange={(event) => update((rows ?? []).map((item, i) => i === index ? { ...item, text: event.target.value } : item))}
