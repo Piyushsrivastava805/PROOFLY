@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return Response.json(result);
+    return Response.json({ case_id: caseId, ...result });
   } catch {
     return Response.json(
       { error: "Invalid JSON request" },

@@ -68,3 +68,28 @@ This log will be updated throughout development to accurately document AI assist
 - Verified the Next.js production build successfully.
 - Confirmed the API route is included in the production build.
 - AI assistance: ChatGPT.
+
+## 2026-12-19 — Frontend Verification
+
+- Reviewed the existing PROOFLY homepage and metadata changes. The homepage uses React state for the question, JSON documents, loading, errors, and the decision report.
+- Confirmed the demo documents and API integration are present. In the local browser, the demo returned eligible with D1, D3, and D5; malformed JSON displayed an error. Restored the demo input afterward.
+- ESLint and all six Vitest tests passed. The initial TypeScript check could not write its incremental cache due to folder permissions; `npx tsc --noEmit --incremental false` passed. The production build passed.
+- Vercel deployment and verification remain pending. The complete official problem statement still needs to be checked.
+- AI assistance: ChatGPT (Codex).
+- Follow-up: `npx tsc --noEmit` also passed after the project cache write was permitted.
+
+
+## 2026-12-19 — Official Contract and Dashboard
+
+- Checked the updated Klymb Problem 1 page for the request, response, evidence rules and judging schedule.
+- Added the required case_id to API responses.
+- Updated the decision logic to prefer final policies, exclude common forms of unofficial messages, cite pending notices and check for proven disqualifiers.
+- Added dashboard scenarios for disqualification, missing records, conflicts and corrections. The report now displays the submitted text of cited records.
+- Added five regression cases. All 11 tests passed, along with ESLint and TypeScript using --incremental false.
+- Replaced the starter README with setup, API and deployment guidance.
+- AI assistance: ChatGPT (Codex).
+
+
+- Added a workflow illustration and case ID display to the dashboard.
+- Verified the missing-record and correction scenarios in the local browser, then restored the main demo.
+- Re-ran ESLint, TypeScript, all 11 tests and the production build successfully after the dashboard changes.

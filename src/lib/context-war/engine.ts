@@ -149,94 +149,66 @@ function getSupersededIds(documents: RawDocument[]): Set<string> {
   return superseded;
 }
 
-export function evaluateCase(
-  request: EvaluationRequest
-): EvaluationResult {
+
+function isUnofficialMessage(text: string): boolean {
+  return /\b(message from|senior says|senior:|rumou?r|unverified|unofficial|whatsapp|hearsay|claimed|claims)\b/i.test(text);
+}
+
+function isPendingRecord(text: string): boolean {
+  return /\b(pending|awaiting|not yet available|unavailable|not published|missing)\b/i.test(text);
+}
+
+export function evaluateCase(request: EvaluationRequest): EvaluationResult {
   const documents = request.documents.filter(
     (doc) => typeof doc.id === "string" && doc.id.length > 0
   );
-
-  if (documents.length === 0) {
-    return { decision: "insufficient_info", evidence: [] };
-  }
-
-  const superseded = getSupersededIds(documents);
-
-  const activeDocuments = documents.filter(
-    (doc) => !superseded.has(doc.id)
+  const superseded = getSupersededIds(
+    documents.filter((doc) => !isUnofficialMessage(getText(doc)))
   );
-
-  const policies = activeDocuments.filter((doc) => {
-    const text = getText(doc);
-    return isPolicy(text) && !isDraft(text);
-  });
-
-  if (policies.length === 0) {
-    return {
-      decision: "insufficient_info",
-      evidence: [],
-    };
-  }
-
+  const active = documents.filter(
+    (doc) => !superseded.has(doc.id) && !isUnofficialMessage(getText(doc))
+  );
+  const candidates = active.filter((doc) => isPolicy(getText(doc)) && !isDraft(getText(doc)));
+  const finals = candidates.filter((doc) => /\bfinal\b/i.test(getText(doc)));
+  const policies = finals.length ? finals : candidates;
   const rules = policies.flatMap(extractRules);
 
-  if (rules.length === 0) {
-    return {
-      decision: "insufficient_info",
-      evidence: policies.map((doc) => doc.id).slice(0, 5),
-    };
+  if (!rules.length) {
+    const evidence = policies.length ? policies.map((doc) => doc.id) : active.slice(0, 1).map((doc) => doc.id);
+    return { decision: "insufficient_info", evidence: [...new Set(evidence)].slice(0, 5) };
   }
 
-  const facts = activeDocuments
-    .filter((doc) => !isPolicy(getText(doc)))
-    .flatMap(extractFacts);
-
+  const records = active.filter((doc) => !isPolicy(getText(doc)));
+  const facts = records.filter((doc) => !isPendingRecord(getText(doc))).flatMap(extractFacts);
   const evidence = new Set<string>();
-  let missingInformation = false;
+  let uncertain = false;
 
   for (const rule of rules) {
-    const matchingFacts = facts.filter(
-      (fact) => fact.attribute === rule.attribute
-    );
-
-    if (matchingFacts.length === 0) {
+    const matching = facts.filter((fact) => fact.attribute === rule.attribute);
+    const values = new Set(matching.map((fact) => fact.value));
+    if (values.size === 1) {
+      const fact = matching[0];
+      const passed = rule.operator === ">=" ? fact.value >= rule.value : fact.value === rule.value;
+      if (!passed) {
+        return { decision: "ineligible", evidence: [...new Set([rule.sourceId, fact.sourceId])] };
+      }
       evidence.add(rule.sourceId);
-      missingInformation = true;
-      continue;
-    }
-
-    const values = new Set(matchingFacts.map((fact) => fact.value));
-
-    if (values.size > 1) {
-      matchingFacts.forEach((fact) => evidence.add(fact.sourceId));
+      evidence.add(fact.sourceId);
+    } else {
+      uncertain = true;
       evidence.add(rule.sourceId);
-
-      return {
-        decision: "insufficient_info",
-        evidence: [...evidence].slice(0, 5),
-      };
+      if (values.size > 1) {
+        matching.forEach((fact) => evidence.add(fact.sourceId));
+      } else {
+        const attribute = rule.attribute === "cgpa" ? /\b(cgpa|transcript|grade)\b/i : /\b(backlogs?|arrears)\b/i;
+        records.filter((doc) => isPendingRecord(getText(doc)) && attribute.test(getText(doc)))
+          .forEach((doc) => evidence.add(doc.id));
+      }
     }
-
-    const fact = matchingFacts[0];
-
-    const passed =
-      rule.operator === ">="
-        ? fact.value >= rule.value
-        : fact.value === rule.value;
-
-    if (!passed) {
-      return {
-        decision: "ineligible",
-        evidence: [rule.sourceId, fact.sourceId],
-      };
-    }
-
-    evidence.add(rule.sourceId);
-    evidence.add(fact.sourceId);
   }
 
   return {
-    decision: missingInformation ? "insufficient_info" : "eligible",
+    decision: uncertain ? "insufficient_info" : "eligible",
     evidence: [...evidence].slice(0, 5),
   };
 }

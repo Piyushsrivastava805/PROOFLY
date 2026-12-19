@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PROOFLY
 
-## Getting Started
+Every decision should have proof.
 
-First, run the development server:
+PROOFLY evaluates fictional campus placement eligibility cases using policy and student records. It returns a decision and the IDs of the records supporting it.
 
-```bash
+## Run locally
+
+~~~powershell
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+~~~
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Choose a scenario or edit the question and JSON documents, then analyze the evidence.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## API
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Send a JSON request to POST /api/context-war. Each document needs a unique string ID and text.
 
-## Learn More
+~~~json
+{
+  "case_id": "CW-001",
+  "question": "Does Asha qualify for the Nexa drive?",
+  "documents": [
+    { "id": "D1", "text": "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+    { "id": "D2", "text": "Nexa drive policy (draft): CGPA of at least 7.5." },
+    { "id": "D3", "text": "Official transcript, Asha: CGPA 7.2." },
+    { "id": "D4", "text": "Message from a senior: Nexa now needs a CGPA of 8.0." },
+    { "id": "D5", "text": "Exam cell record, Asha: no active backlogs." }
+  ]
+}
+~~~
 
-To learn more about Next.js, take a look at the following resources:
+Response
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+~~~json
+{ "case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"] }
+~~~
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Decisions are eligible, ineligible or insufficient_info. Evidence contains up to five supplied document IDs. The engine currently uses deterministic text patterns for CGPA and active backlogs, so other wording or criteria may need additional support.
 
-## Deploy on Vercel
+## Verification
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+~~~powershell
+npm run lint
+npx tsc --noEmit
+npm run test
+npm run build
+~~~
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment
+
+Import the repository into Vercel as a Next.js project. Submit the public repository and live URL on the hackathon entry page. Record the deployed commit here when it is known. Keep that deployment available through judging.
+
+## Project notes
+
+Built for Klymb Vibe Code Hackathon, Problem 1, Context War. AI assistance and verification are recorded in PROMPTS.md. Use fictional data in examples and demos. Disclose any prebuilt work in the submission notes.
