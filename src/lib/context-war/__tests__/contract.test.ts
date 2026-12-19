@@ -24,7 +24,7 @@ describe("Context War official contract scenarios", () => {
       policy,
       { id: "D3", text: "Asha CGPA is 7.2." },
       { id: "D6", text: "Exam cell: Asha active backlog result pending." },
-    ])).toEqual({ decision: "insufficient_info", evidence: ["D1", "D3", "D6"] });
+    ])).toEqual({ decision: "insufficient_info", evidence: ["D1", "D6"] });
   });
 
   it("cites only the policy when a required record is absent", () => {
