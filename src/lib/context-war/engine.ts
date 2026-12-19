@@ -46,7 +46,7 @@ function extractRules(doc: RawDocument): Rule[] {
 
   const cgpaPatterns = [
     /\b(?:minimum|required|min)\s+cgpa\s*(?:of|is|:|=)?\s*(\d+(?:\.\d+)?)/i,
-    /\bcgpa\b[^.!?]{0,60}?\b(?:at least|minimum(?: of)?|>=|above)\s*(\d+(?:\.\d+)?)/i,
+    /\bcgpa\b[^.!?]{0,60}?(?:\b(?:at least|minimum(?: of)?|above)\b|>=|≥)\s*(\d+(?:\.\d+)?)/i,
     /\b(?:at least|minimum(?: of)?)\s*(\d+(?:\.\d+)?)\s*(?:cgpa|cumulative grade)/i,
   ];
 
@@ -158,14 +158,32 @@ function isPendingRecord(text: string): boolean {
   return /\b(pending|awaiting|not yet available|unavailable|not published|missing)\b/i.test(text);
 }
 
+function questionSubject(question: string): string | undefined {
+  return question.match(/\b(?:[Ii]s|[Dd]oes|[Cc]an|[Ww]ill|[Hh]as)\s+([A-Z][a-z]+(?: [A-Z][a-z]+)?)\b/)?.[1]?.toLowerCase();
+}
+
+function recordSubject(text: string): string | undefined {
+  const direct = text.match(/\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)\s+(?:CGPA|has|have)\b/);
+  const labeled = text.match(/[:,]\s*([A-Z][a-z]+(?: [A-Z][a-z]+)?)\s*:/);
+  return (direct?.[1] ?? labeled?.[1])?.toLowerCase();
+}
+
+function sameSubjectOrUnspecified(text: string, subject: string | undefined): boolean {
+  if (!subject || isPolicy(text)) return true;
+  const name = recordSubject(text);
+  return !name || name === subject;
+}
+
 export function evaluateCase(request: EvaluationRequest): EvaluationResult {
   const documents = request.documents.filter(
     (doc) => typeof doc.id === "string" && doc.id.length > 0
   );
+  const subject = questionSubject(request.question);
+  const relevant = documents.filter((doc) => sameSubjectOrUnspecified(getText(doc), subject));
   const superseded = getSupersededIds(
-    documents.filter((doc) => !isUnofficialMessage(getText(doc)))
+    relevant.filter((doc) => !isUnofficialMessage(getText(doc)))
   );
-  const active = documents.filter(
+  const active = relevant.filter(
     (doc) => !superseded.has(doc.id) && !isUnofficialMessage(getText(doc))
   );
   const candidates = active.filter((doc) => isPolicy(getText(doc)) && !isDraft(getText(doc)));
@@ -174,7 +192,7 @@ export function evaluateCase(request: EvaluationRequest): EvaluationResult {
   const rules = policies.flatMap(extractRules);
 
   if (!rules.length) {
-    const evidence = policies.length ? policies.map((doc) => doc.id) : active.slice(0, 1).map((doc) => doc.id);
+    const evidence = policies.length ? policies.map((doc) => doc.id) : (active[0] ?? documents[0]) ? [(active[0] ?? documents[0]).id] : [];
     return { decision: "insufficient_info", evidence: [...new Set(evidence)].slice(0, 5) };
   }
 

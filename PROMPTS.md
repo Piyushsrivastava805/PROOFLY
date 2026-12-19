@@ -53,7 +53,7 @@ This log will be updated throughout development to accurately document AI assist
 - Added duplicate document ID validation.
 - Added evidence output validation.
 - AI assistance: ChatGPT.
-## 2026-12-19 — Automated Testing and Engine Corrections
+## 2026-12-19 ï¿½ Automated Testing and Engine Corrections
 
 - Installed Vitest 3.2.7 for automated testing.
 - Created six decision-engine tests covering the official demo, draft/final policy precedence, disqualifiers, missing evidence, conflicting records, and official corrections.
@@ -61,7 +61,7 @@ This log will be updated throughout development to accurately document AI assist
 - Used test results to correct CGPA rule extraction, evidence selection, and correction handling.
 - Re-ran the suite successfully: 6/6 tests passed.
 
-## 2026-12-19 — Backend Verification
+## 2026-12-19 ï¿½ Backend Verification
 
 - Verified ESLint successfully.
 - Verified TypeScript with `npx tsc --noEmit`.
@@ -93,3 +93,20 @@ This log will be updated throughout development to accurately document AI assist
 - Added a workflow illustration and case ID display to the dashboard.
 - Verified the missing-record and correction scenarios in the local browser, then restored the main demo.
 - Re-ran ESLint, TypeScript, all 11 tests and the production build successfully after the dashboard changes.
+
+## 2026-12-19 â€” Vercel Deployment
+
+- Imported the existing GitHub repository into Vercel and deployed main at f8181f1.
+- Vercel reported the production deployment ready at https://proofly-one-orcin.vercel.app.
+- Checked the live dashboard. The default demo returned eligible with D1, D3 and D5. The missing-record scenario returned insufficient_info and cited the pending notice.
+- AI assistance: ChatGPT (Codex), with the project owner completing GitHub installation and identity verification.
+
+
+## 2026-12-19 â€” Homepage and Workspace
+
+- Added a public homepage with navigation, an explanation of the workflow and an About section.
+- Moved evaluation into a workspace that starts blank. Added record cards, JSON input and eight optional demo scenarios.
+- Improved handling of named student records and CGPA comparisons. Added eight regression tests, including a packet of 30 records.
+- Verified the homepage, blank workspace, demo link and cutoff scenario in the local browser.
+- ESLint, TypeScript, all 19 tests and the production build passed.
+- AI assistance: ChatGPT (Codex). The new changes are local until committed and deployed.

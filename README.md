@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ~~~
 
-Open http://localhost:3000. Choose a scenario or edit the question and JSON documents, then analyze the evidence.
+Open http://localhost:3000 for the homepage. Start an evaluation at /workspace, add records using cards or JSON, and analyze the evidence. The optional /workspace?demo=1 link loads the example.
 
 ## API
 
@@ -50,7 +50,11 @@ npm run build
 
 ## Deployment
 
-Import the repository into Vercel as a Next.js project. Submit the public repository and live URL on the hackathon entry page. Record the deployed commit here when it is known. Keep that deployment available through judging.
+Import the repository into Vercel as a Next.js project. Submit the public repository and live URL on the hackathon entry page. Production URL: https://proofly-one-orcin.vercel.app
+
+Deployed commit: f8181f1
+
+Keep that deployment available through judging.
 
 ## Project notes
 
