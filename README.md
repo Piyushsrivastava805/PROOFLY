@@ -46,7 +46,22 @@ Response
 { "case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"] }
 ~~~
 
-Decisions are eligible, ineligible or insufficient_info. Evidence contains one to five distinct supplied document IDs. The engine uses deterministic text patterns for CGPA, active backlogs, attendance, common branches and active offers. Unrecognized wording or criteria may require manual review and additional support.
+Decisions are eligible, ineligible or insufficient_info. Evidence contains one to five distinct supplied document IDs. The engine uses deterministic text patterns for CGPA, active backlogs, attendance, common branches and active offers. It flags some unsupported requirements for review. Unrecognized wording or criteria may still require manual review and additional support.
+
+## How it works
+
+The workspace prepares records and sends the question and documents to the API. The evaluator selects applicable policies, applies corrections, compares recognized student facts and returns a decision with supporting IDs. The workspace displays source quotes and interpreted rules and can export the review. Batch review evaluates questions against the same record set.
+
+The engine uses text patterns rather than a general language model. Results are intended for fictional demonstrations and reviewer assistance. Check source documents and policy interpretations before making real decisions. The workspace does not save records between sessions.
+
+## Demonstration
+
+1. Open `/workspace/demo` and analyze the final-policy example.
+2. Choose the missing-record or conflicting-record scenario to see reviewer guidance.
+3. Choose the official-correction scenario and inspect the cited replacement record.
+4. Export a report or enter questions in Batch review.
+
+The official problem and submission details are on the [Klymb Vibe Code page](https://www.klymb.ai/hackathons/klymb-vibe-code).
 
 ## Verification
 
@@ -61,7 +76,7 @@ npm run build
 
 Import the repository into Vercel as a Next.js project. Submit the public repository and live URL on the hackathon entry page. Production URL: https://proofly-one-orcin.vercel.app
 
-Last verified deployed commit before the review workspace update: b1f2570. After deploying the latest changes, record the new commit in the hackathon entry notes.
+After deploying changes, verify the deployed version and record the commit in the hackathon entry notes.
 
 Keep that deployment available through judging.
 

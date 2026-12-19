@@ -76,6 +76,15 @@ This log will be updated throughout development to accurately document AI assist
 - ESLint and all six Vitest tests passed. The initial TypeScript check could not write its incremental cache due to folder permissions; `npx tsc --noEmit --incremental false` passed. The production build passed.
 - Vercel deployment and verification remain pending. The complete official problem statement still needs to be checked.
 - AI assistance: ChatGPT (Codex).
+
+## 2026-12-19 — Functional review
+
+- Compared the implementation with the published Context War requirements and submission fields.
+- Corrected drive selection, draft handling, student matching and treatment of unofficial records and draft corrections.
+- Added review guidance for some unsupported policy requirements and regression tests for the corrected cases.
+- Prevented edits during PDF extraction and retained batch questions when documents change. Stale batch results are hidden when the record set changes.
+- Checked the production preview with eligible, missing-record and batch examples. Added direct API response tests and documented the evaluator's scope and demo workflow.
+- AI assistance: ChatGPT (Codex). These changes require a new commit and deployment.
 - Follow-up: `npx tsc --noEmit` also passed after the project cache write was permitted.
 
 

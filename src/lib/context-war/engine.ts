@@ -34,10 +34,16 @@ function getText(doc: RawDocument): string {
 }
 
 function isDraft(text: string): boolean {
-  return /\b(not final|draft|proposed)\b/i.test(text) && !/\bfinal\b/i.test(text.replace(/\bnot final\b/gi, ""));
+  const status = text.match(/\b(?:not final|draft|proposed|final)\b/i)?.[0].toLowerCase();
+  return status === "not final" || status === "draft" || status === "proposed";
+}
+
+function isDraftCorrection(text: string): boolean {
+  return /\b(?:draft|proposed)\s+(?:correction|update|notice|record|transcript)\b|\b(?:correction|update|notice)\s*\(draft\)/i.test(text);
 }
 
 function isPolicy(text: string): boolean {
+  if (/^\s*(?:official\s+)?(?:transcript|student record|exam cell|registrar record|grade report|academic record)\b/i.test(text)) return false;
   return /\b(policy|policies|criteria|requirements?)\b/i.test(text) ||
     /\b(?:minimum|min|required|requires?|must have)\s+(?:a\s+)?(?:cgpa|active backlogs?)\b/i.test(text) ||
     /\bcgpa\s*(?:of at least|at least|must be|>=|≥)/i.test(text);
@@ -193,9 +199,10 @@ function getSupersededIds(documents: RawDocument[]): Set<string> {
 
 
 function isUnofficialMessage(text: string): boolean {
+  if (/\b(?:unverified|unofficial|whatsapp|hearsay|rumou?r)\b/i.test(text)) return true;
   if (/\b(?:senior|friend|student)\s*(?:says|claims|message|:)|\bmessage from (?:a |the )?(?:senior|friend|student)\b/i.test(text)) return true;
   if (/\b(?:official|exam cell|registrar|placement office)\b/i.test(text)) return false;
-  return /\b(message from|rumou?r|unverified|unofficial|whatsapp|hearsay|claimed|claims)\b/i.test(text);
+  return /\b(message from|claimed|claims)\b/i.test(text);
 }
 
 function isPendingRecord(text: string): boolean {
@@ -207,9 +214,10 @@ function questionSubject(question: string): string | undefined {
 }
 
 function recordSubject(text: string): string | undefined {
-  const direct = text.match(/\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?:\s+|'s\s+)(?:CGPA|has|have|attendance|branch|department|stream)\b/);
+  const direct = text.match(/\b([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?:\s+|'s\s+)(?:CGPA|has|have|attendance|branch|department|stream|active\s+backlogs?)\b/);
   const labeled = text.match(/[:,]\s*([A-Z][a-z]+(?: [A-Z][a-z]+)?)\s*:/);
-  return (direct?.[1] ?? labeled?.[1])?.toLowerCase();
+  const forStudent = text.match(/\b(?:for|student)\s+([A-Z][a-z]+(?: [A-Z][a-z]+)?)(?=\s*[:.,]|\s+(?:CGPA|has|attendance|active)\b)/);
+  return (direct?.[1] ?? labeled?.[1] ?? forStudent?.[1])?.toLowerCase();
 }
 
 function sameSubjectOrUnspecified(text: string, subject: string | undefined): boolean {
@@ -218,18 +226,37 @@ function sameSubjectOrUnspecified(text: string, subject: string | undefined): bo
   return !name || name === subject;
 }
 
+// A recognized rule must not hide an additional requirement we cannot evaluate.
+function hasUninterpretedRequirement(doc: RawDocument): boolean {
+  const text = getText(doc);
+  const rules = extractRules(doc);
+  const mentions: [Attribute, RegExp][] = [
+    ["cgpa", /\b(?:cgpa|cumulative grade point average)\b/i],
+    ["backlogs", /\b(?:backlogs?|arrears)\b/i],
+    ["attendance", /\battendance\b/i],
+    ["branch", /\b(?:branches|branch|departments?|streams?)\b/i],
+    ["offers", /\b(?:job\s+)?offers?\b/i],
+  ];
+  return mentions.some(([attribute, pattern]) => pattern.test(text) && !rules.some((rule) => rule.attribute === attribute)) ||
+    /\b(?:disciplinary|certifications?|graduation year|work authorization|tuition|fee clearance|credits required)\b/i.test(text);
+}
+
 export function evaluateCase(request: EvaluationRequest): EvaluationResult {
   const documents = request.documents.filter((doc) => typeof doc.id === "string" && doc.id.length > 0);
   const subject = questionSubject(request.question);
-  const relevant = documents.filter((doc) => sameSubjectOrUnspecified(getText(doc), subject));
+  const relevant = documents.filter((doc) => sameSubjectOrUnspecified(getText(doc), subject) && !isDraftCorrection(getText(doc)));
   const superseded = getSupersededIds(relevant.filter((doc) => !isUnofficialMessage(getText(doc))));
   const active = relevant.filter((doc) => !superseded.has(doc.id) && !isUnofficialMessage(getText(doc)));
   const candidates = active.filter((doc) => isPolicy(getText(doc)) && !isDraft(getText(doc)));
-  const finals = candidates.filter((doc) => /\bfinal\b/i.test(getText(doc)));
-  const preferred = finals.length ? finals : candidates;
   const drive = request.question.match(/\b([A-Z][A-Za-z0-9-]*)\s+drive\b/)?.[1];
-  const matchingDrive = drive ? preferred.filter((doc) => getText(doc).toLowerCase().includes(drive.toLowerCase() + " drive")) : [];
-  const policies = matchingDrive.length ? matchingDrive : preferred;
+  const namedDrive = (text: string) => text.match(/\b([A-Z][A-Za-z0-9-]*)\s+drive\b/)?.[1]?.toLowerCase();
+  const scoped = drive
+    ? candidates.filter((doc) => !namedDrive(getText(doc)) || namedDrive(getText(doc)) === drive.toLowerCase())
+    : candidates;
+  const matchingDrive = drive ? scoped.filter((doc) => namedDrive(getText(doc)) === drive.toLowerCase()) : [];
+  const applicable = matchingDrive.length ? matchingDrive : scoped;
+  const finals = applicable.filter((doc) => /\bfinal\b/i.test(getText(doc)));
+  const policies = finals.length ? finals : applicable;
   const rules = policies.flatMap(extractRules);
 
   if (!rules.length) {
@@ -258,6 +285,9 @@ export function evaluateCase(request: EvaluationRequest): EvaluationResult {
       return { decision: "ineligible", evidence: [rule.sourceId, fact.sourceId] };
     }
   }
+
+  const uninterpreted = policies.find(hasUninterpretedRequirement);
+  if (uninterpreted) return { decision: "insufficient_info", evidence: [uninterpreted.id] };
 
   const unresolved = checks.filter((check) => check.policyConflict || new Set(check.facts.map((fact) => fact.value)).size !== 1);
   if (unresolved.length) {

@@ -4,9 +4,10 @@ import { useState } from "react";
 import { extractPdf, makePdfRecords } from "../../lib/workspace/pdf";
 import type { WorkspaceDocument } from "../../lib/workspace/types";
 
-export default function PdfImport({ value, onChange, disabled }: {
+export default function PdfImport({ value, onChange, onBusyChange, disabled }: {
   value: string;
   onChange: (value: string) => void;
+  onBusyChange: (busy: boolean) => void;
   disabled: boolean;
 }) {
   const [message, setMessage] = useState("");
@@ -16,6 +17,7 @@ export default function PdfImport({ value, onChange, disabled }: {
     if (!file) return;
     setMessage("");
     setBusy(true);
+    onBusyChange(true);
     try {
       const parsed: unknown = JSON.parse(value);
       if (!Array.isArray(parsed) || !parsed.every((doc) => doc && typeof doc.id === "string" && typeof doc.text === "string")) {
@@ -30,6 +32,7 @@ export default function PdfImport({ value, onChange, disabled }: {
       setMessage(error instanceof Error ? error.message : "Could not read this PDF.");
     } finally {
       setBusy(false);
+      onBusyChange(false);
     }
   }
 

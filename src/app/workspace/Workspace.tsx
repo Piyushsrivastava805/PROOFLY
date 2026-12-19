@@ -66,6 +66,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
   const [result, setResult] = useState<WorkspaceResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
 
   async function copyResult() {
@@ -192,7 +193,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
             <input
               id="question"
               value={question}
-              disabled={loading}
+              disabled={loading || importing}
               onChange={(e) => { setQuestion(e.target.value); setResult(null); setScenario(-1); }}
               placeholder="Does this student qualify?"
               className="mb-6 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
@@ -203,7 +204,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
               <select
                 aria-label="Choose a demo scenario"
                 value={scenario}
-                disabled={loading}
+                disabled={loading || importing}
                 onChange={(event) => {
                   const index = Number(event.target.value);
                   setScenario(index);
@@ -219,8 +220,8 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
               </select>
             </div>
 
-            <PdfImport value={documents} disabled={loading} onChange={(value) => { setDocuments(value); setResult(null); setScenario(-1); }} />
-            <DocumentEditor value={documents} disabled={loading} onChange={(value) => { setDocuments(value); setResult(null); setScenario(-1); }} />
+            <PdfImport value={documents} disabled={loading} onBusyChange={setImporting} onChange={(value) => { setDocuments(value); setResult(null); setScenario(-1); }} />
+            <DocumentEditor value={documents} disabled={loading || importing} onChange={(value) => { setDocuments(value); setResult(null); setScenario(-1); }} />
 
             <p className="mt-2 text-xs text-slate-400">
               Each record needs a unique ID and text. Use JSON for bulk input.
@@ -234,7 +235,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
 
             <button
               onClick={analyze}
-              disabled={loading || !question.trim()}
+              disabled={loading || importing || !question.trim()}
               className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-4 font-bold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Analyzing evidence..." : "Analyze eligibility →"}
@@ -242,7 +243,7 @@ export default function Workspace({ initialDemo }: { initialDemo: boolean }) {
           </section>
 
           <section className="flex flex-col gap-6">
-            <BatchReview key={documents} documents={documents} />
+            <BatchReview documents={documents} disabled={importing || loading} />
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
               <h3 className="text-lg font-bold">Decision report</h3>
               <p className="mt-1 text-sm text-slate-500">
